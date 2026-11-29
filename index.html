@@ -77,7 +77,7 @@ async function load(){
       <td class="cur">${NAMES[x.ccy]||"عملة ("+x.ccy+")"}</td>
       <td class="buy">${f(x.buy)}</td><td class="sell">${f(x.sell)}</td>
       <td>${f(x.official)}</td><td>${pct(x.vs_official_pct)}</td></tr>`).join("");
-    const note=d.stale?"المصدر غير متاح حاليًا، المعروض آخر أسعار محفوظة.":d.closed?"خارج أوقات التحديث (9 ص – 3:30 م، الأحد–الخميس)، المعروض آخر أسعار محفوظة.":"";
+    const note=d.stale?"المصدر غير متاح حاليًا، المعروض آخر أسعار محفوظة.":"";
     $("msg").hidden=!note;$("msg").textContent=note;
   }catch(e){
     $("msg").hidden=false;$("msg").textContent="تعذر تحميل الأسعار. سيُعاد المحاولة تلقائيًا.";
