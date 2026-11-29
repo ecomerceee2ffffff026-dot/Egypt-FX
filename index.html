@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أسعار العملات في مصر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f4ef;--card:#fff;--ink:#12231f;--mute:#5d6e68;--line:#dde3dc;--buy:#0b7a55;--sell:#b3402a;--accent:#12423a}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1a17;--card:#15251f;--ink:#e8f0ec;--mute:#93a69f;--line:#26382f;--buy:#4cc79a;--sell:#f08a72;--accent:#4cc79a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.1rem;font-weight:600;color:var(--mute);margin:8px 0 14px}
+.hero{background:var(--accent);color:#f2f4ef;border-radius:20px;padding:22px}
+@media (prefers-color-scheme:dark){.hero{color:#0e1a17}}
+.hero small{opacity:.8}
+.pair{display:flex;gap:28px;margin-top:6px}
+.pair div span{display:block;font-size:.85rem;opacity:.8}
+.pair b{font-size:clamp(2.2rem,9vw,3.4rem);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.meta{margin-top:12px;font-size:.85rem;opacity:.85}
+.tablewrap{overflow-x:auto;margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{padding:12px 14px;text-align:start;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{font-size:.8rem;color:var(--mute);font-weight:600}
+tr:last-child td{border-bottom:0}
+td.buy{color:var(--buy);font-weight:600}td.sell{color:var(--sell);font-weight:600}
+.cur small{display:block;color:var(--mute);font-size:.75rem}
+.msg{margin:14px 0;color:var(--mute)}
+footer{margin-top:20px;font-size:.8rem;color:var(--mute)}
+footer a{color:var(--ink)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>أسعار العملات مقابل الجنيه المصري</h1>
+  <section class="hero" aria-live="polite">
+    <small>الدولار الأمريكي في بنك مصر</small>
+    <div class="pair">
+      <div><span>شراء (البنك يشتري منك)</span><b id="hBuy">…</b></div>
+      <div><span>بيع (البنك يبيع لك)</span><b id="hSell">…</b></div>
+    </div>
+    <div class="meta" id="hMeta">جاري التحميل…</div>
+  </section>
+  <p class="msg" id="msg" hidden></p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>العملة</th><th>شراء</th><th>بيع</th><th>سعر المركزي الرسمي</th><th>الفرق عن الرسمي</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <footer>
+    الأسعار استرشادية، وتُقرأ من موقع بنك مصر وتتحدث كل ساعة تقريبًا، وتأكد منها مع البنك قبل أي معاملة.
+    المصدر: <a href="https://allratestoday.com/bank-exchange-rate-api/eg/" target="_blank" rel="noopener">AllRatesToday</a>
+  </footer>
+</main>
+<script>
+const NAMES={USD:"الدولار الأمريكي",EUR:"اليورو",GBP:"الجنيه الإسترليني",SAR:"الريال السعودي",AED:"الدرهم الإماراتي",KWD:"الدينار الكويتي",QAR:"الريال القطري",CHF:"الفرنك السويسري",JPY:"الين الياباني",CAD:"الدولار الكندي",AUD:"الدولار الأسترالي",BHD:"الدينار البحريني",OMR:"الريال العماني",JOD:"الدينار الأردني",CNY:"اليوان الصيني",SEK:"الكرونة السويدية",NOK:"الكرونة النرويجية",DKK:"الكرونة الدنماركية",TRY:"الليرة التركية",INR:"الروبية الهندية",RUB:"الروبل الروسي",ZAR:"الراند الجنوب أفريقي",SGD:"الدولار السنغافوري",HKD:"دولار هونج كونج",NZD:"الدولار النيوزيلندي",MYR:"الرينجيت الماليزي",LBP:"الليرة اللبنانية"};
+const AR="ar-EG-u-nu-arab";
+const f=n=>n==null?"—":Number(n).toLocaleString(AR,{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=n=>n==null?"—":(n>0?"+":"")+Number(n).toLocaleString(AR,{maximumFractionDigits:2})+"٪";
+const $=id=>document.getElementById(id);
+function when(iso){return iso?new Date(iso).toLocaleString(AR,{dateStyle:"medium",timeStyle:"short"}):"";}
+
+async function load(){
+  try{
+    const r=await fetch("/api/rates");
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||"خطأ");
+    const rates=d.rates||[];
+    const usd=rates.find(x=>x.ccy==="USD");
+    if(usd){$("hBuy").textContent=f(usd.buy);$("hSell").textContent=f(usd.sell);
+      $("hMeta").textContent="سعر المركزي الرسمي: "+f(usd.official)+" · آخر قراءة: "+when(d.captured_at);}
+    $("rows").innerHTML=rates.map(x=>`<tr>
+      <td class="cur">${NAMES[x.ccy]||"عملة ("+x.ccy+")"}</td>
+      <td class="buy">${f(x.buy)}</td><td class="sell">${f(x.sell)}</td>
+      <td>${f(x.official)}</td><td>${pct(x.vs_official_pct)}</td></tr>`).join("");
+    const note=d.stale?"المصدر غير متاح حاليًا، المعروض آخر أسعار محفوظة.":d.closed?"خارج أوقات التحديث (9 ص – 3:30 م، الأحد–الخميس)، المعروض آخر أسعار محفوظة.":"";
+    $("msg").hidden=!note;$("msg").textContent=note;
+  }catch(e){
+    $("msg").hidden=false;$("msg").textContent="تعذر تحميل الأسعار. سيُعاد المحاولة تلقائيًا.";
+  }
+}
+load();setInterval(load,60000);
+</script>
+</body>
+</html>
