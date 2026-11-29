@@ -1,7 +1,7 @@
 import os, time, requests
 from datetime import datetime
 from zoneinfo import ZoneInfo
-from flask import Flask, jsonify
+from flask import Flask, jsonify, send_from_directory
 
 try:                      # يقرأ المفتاح من ملف .env لو موجود (للتشغيل على جهازك)
     from dotenv import load_dotenv
@@ -16,7 +16,8 @@ TZ = ZoneInfo("Africa/Cairo")
 WORK_DAYS = {6, 0, 1, 2, 3}                     # الأحد للخميس (الإثنين = 0 في بايثون)
 OPEN, CLOSE = (9, 0), (15, 30)                  # من 9:00 ص إلى 3:30 م
 
-app = Flask(__name__, static_folder="static", static_url_path="")
+BASE = os.path.dirname(os.path.abspath(__file__))
+app = Flask(__name__, static_folder=None)   # لا نعرض أي ملف غير الصفحة الرئيسية
 cache = {"t": 0, "data": None}
 
 def in_hours(now=None):
@@ -25,7 +26,7 @@ def in_hours(now=None):
 
 @app.get("/")
 def home():
-    return app.send_static_file("index.html")
+    return send_from_directory(BASE, "index.html")
 
 @app.get("/api/rates")
 def rates():
